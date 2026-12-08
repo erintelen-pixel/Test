@@ -38,6 +38,13 @@ export class LocalBackend implements Backend {
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<DB>;
       this.db = { ...emptyDB(), ...parsed };
+      // Ältere Demo-Daten: neue Bereiche (z. B. Arbeitszeitkonto) mit Beispieldaten ergänzen
+      const missing = COLLECTIONS.filter((c) => !(c in parsed));
+      if (missing.length) {
+        const seed = createSeed();
+        for (const c of missing) (this.db as Record<Collection, unknown[]>)[c] = seed[c];
+        await this.persist();
+      }
     } else {
       this.db = createSeed();
       await this.persist();

@@ -7,6 +7,7 @@ import { useColors } from '@/hooks/use-colors';
 import { formatRelative, fromISODate, today } from '@/lib/dates';
 import { useAbsentToday, useBadges, useProfiles } from '@/lib/selectors';
 import { useMe, useStore } from '@/lib/store';
+import { accountSummary, formatHours } from '@/lib/worktime';
 
 function greeting() {
   const h = new Date().getHours();
@@ -28,6 +29,7 @@ export default function Dashboard() {
     .filter((s) => s.date === t && !absent.some((a) => a.user_id === s.user_id))
     .sort((a, b) => a.start_time.localeCompare(b.start_time));
   const myShift = shiftsToday.find((s) => s.user_id === me.id);
+  const myAccount = accountSummary(db, me.id);
 
   const readNews = new Set(db.news_reads.filter((r) => r.user_id === me.id).map((r) => r.news_id));
   const importantNews = db.news
@@ -54,6 +56,18 @@ export default function Dashboard() {
             ? `Dein Dienst heute: ${myShift.kind} · ${myShift.start_time}–${myShift.end_time} · ${myShift.area}`
             : 'Heute ist für dich kein Dienst eingetragen.'}
         </T>
+        {myAccount && (
+          <Pressable onPress={() => router.push('/hours')} accessibilityRole="link">
+            <T variant="muted">
+              Arbeitszeitkonto:{' '}
+              <T
+                variant="muted"
+                style={{ fontWeight: '700', color: myAccount.balance > 0.01 ? c.success : myAccount.balance < -0.01 ? c.danger : c.text }}>
+                {formatHours(myAccount.balance, true)}
+              </T>
+            </T>
+          </Pressable>
+        )}
       </View>
 
       <View style={styles.stats}>

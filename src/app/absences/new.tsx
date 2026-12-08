@@ -3,10 +3,11 @@ import { useState } from 'react';
 
 import { DateField } from '@/components/fields';
 import { Button, Card, ChipSelect, Input, Screen, T } from '@/components/ui';
-import { formatDate, now, today, uid, workdays } from '@/lib/dates';
+import { formatDate, now, today, uid } from '@/lib/dates';
 import { ABSENCE_TYPES } from '@/lib/labels';
 import { useMe, useStore } from '@/lib/store';
 import type { AbsenceType } from '@/lib/types';
+import { employmentOf, usedVacation, vacationDaysIn, vacationEntitlement } from '@/lib/worktime';
 
 export default function NewAbsence() {
   const params = useLocalSearchParams<{ type?: AbsenceType }>();
@@ -19,6 +20,9 @@ export default function NewAbsence() {
 
   const sick = type === 'Krank';
   const valid = !!start && !!end && start <= end;
+  const emp = employmentOf(db, me.id);
+  const days = valid ? vacationDaysIn(emp, start!, end!) : 0;
+  const rest = valid ? vacationEntitlement(emp) - usedVacation(db, me.id, start!.slice(0, 4)) : 0;
 
   const save = () => {
     if (!start || !end) return;
@@ -62,8 +66,13 @@ export default function NewAbsence() {
       {valid && (
         <Card>
           <T>
-            {workdays(start!, end!)} Arbeitstag(e) · {formatDate(start!)} – {formatDate(end!)}
+            {days} Arbeitstag(e) · {formatDate(start!)} – {formatDate(end!)}
           </T>
+          {type === 'Urlaub' && (
+            <T variant="small">
+              Resturlaub danach: {rest - days} Tage{rest - days < 0 ? ' – das ist mehr als dein Anspruch' : ''}
+            </T>
+          )}
           <T variant="small">
             {sick
               ? 'Krankmeldungen werden sofort eingetragen und das Team per Chat informiert. Bitte zusätzlich bis 7:30 Uhr telefonisch melden.'

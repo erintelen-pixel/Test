@@ -1,5 +1,5 @@
 import { Brand } from '@/constants/theme';
-import type { AbsenceStatus, AbsenceType, DocumentCategory, NewsCategory, ShiftKind, TaskPriority } from './types';
+import type { AbsenceStatus, AbsenceType, DocumentCategory, NewsCategory, ShiftKind, SwapStatus, TaskPriority } from './types';
 import type { IconName } from '@/components/ui';
 
 export const NEWS_CATEGORIES: NewsCategory[] = ['Allgemein', 'Organisation', 'Hygiene', 'Fortbildung', 'Termine', 'Wichtig'];
@@ -24,6 +24,14 @@ export const SHIFT_TIMES: Record<ShiftKind, [string, string]> = {
   Notdienst: ['09:00', '12:00'],
   Berufsschule: ['08:00', '15:00'],
 };
+/** Übliche Pausen je Schichtart in Minuten (vorbelegt, pro Schicht änderbar). */
+export const SHIFT_BREAKS: Record<ShiftKind, number> = {
+  Früh: 0,
+  Spät: 30,
+  Ganztags: 60,
+  Notdienst: 0,
+  Berufsschule: 60,
+};
 export const SHIFT_COLORS: Record<ShiftKind, string> = {
   Früh: '#F59E0B',
   Spät: '#6366F1',
@@ -47,6 +55,14 @@ export const STATUS_COLORS: Record<AbsenceStatus, string> = {
   abgelehnt: Brand.danger,
 };
 
+export const SWAP_COLORS: Record<SwapStatus, string> = {
+  offen: Brand.info,
+  angenommen: Brand.warning,
+  genehmigt: Brand.success,
+  abgelehnt: Brand.danger,
+  zurückgezogen: '#64748B',
+};
+
 export const DOC_CATEGORIES: DocumentCategory[] = ['Hygiene', 'QM-Handbuch', 'Arbeitsanweisung', 'Notfall', 'Gerätebuch', 'Formulare'];
 export const DOC_ICONS: Record<DocumentCategory, IconName> = {
   Hygiene: 'water',
@@ -57,5 +73,6 @@ export const DOC_ICONS: Record<DocumentCategory, IconName> = {
   Formulare: 'document-text',
 };
 
-/** Jahresurlaubsanspruch (Arbeitstage) – kann pro Praxis angepasst werden. */
+/** Jahresurlaub bei Vollzeit (5-Tage-Woche). Teilzeit wird anteilig nach Arbeitstagen berechnet,
+ *  ein abweichender Wert kann pro Person im Arbeitsvertrag hinterlegt werden. */
 export const VACATION_DAYS_PER_YEAR = 30;

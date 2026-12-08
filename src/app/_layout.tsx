@@ -80,6 +80,15 @@ function RootStack() {
         <Stack.Screen name="documents/[id]" options={{ title: 'Dokument' }} />
         <Stack.Screen name="documents/edit" options={{ title: 'Dokument bearbeiten', presentation: 'modal' }} />
         <Stack.Screen name="team" options={{ title: 'Team' }} />
+        <Stack.Screen name="hours/index" options={{ title: 'Arbeitszeitkonto' }} />
+        <Stack.Screen name="hours/[id]" options={{ title: 'Arbeitszeitkonto' }} />
+        <Stack.Screen name="hours/contract" options={{ title: 'Arbeitsvertrag', presentation: 'modal' }} />
+        <Stack.Screen name="hours/adjust" options={{ title: 'Korrektur buchen', presentation: 'modal' }} />
+        <Stack.Screen name="availability" options={{ title: 'Verfügbarkeit', presentation: 'modal' }} />
+        <Stack.Screen name="swaps/index" options={{ title: 'Schichttausch' }} />
+        <Stack.Screen name="swaps/new" options={{ title: 'Tausch anbieten', presentation: 'modal' }} />
+        <Stack.Screen name="swaps/accept" options={{ title: 'Angebot annehmen', presentation: 'modal' }} />
+        <Stack.Screen name="fairness" options={{ title: 'Fairness im Dienstplan' }} />
         <Stack.Screen name="profile" options={{ title: 'Mein Profil' }} />
       </Stack.Protected>
       <Stack.Protected guard={!userId}>

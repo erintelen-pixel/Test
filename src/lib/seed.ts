@@ -1,5 +1,6 @@
 import { addDays, startOfWeek, today } from './dates';
-import type { DB, Profile, Shift } from './types';
+import { SHIFT_BREAKS } from './labels';
+import type { Availability, DB, Employment, Profile, Shift } from './types';
 
 /** Demo-Daten (relativ zum heutigen Datum), damit die App sofort ausprobiert werden kann. */
 export function createSeed(): DB {
@@ -48,10 +49,13 @@ export function createSeed(): DB {
       for (const [user_id, p] of Object.entries(plan)) {
         let kind = p.kind;
         // Tim hat mittwochs Berufsschule, Früh/Spät wechseln wöchentlich
+        // Julia und Katrin arbeiten wegen der Kinderbetreuung nur vormittags.
+        const morningsOnly = user_id === 'u-schneider' || user_id === 'u-wolf';
         if (user_id === 'u-becker' && d === 2) kind = 'Berufsschule';
-        else if (w === 1 && kind === 'Früh') kind = 'Spät';
-        else if (w === 1 && kind === 'Spät') kind = 'Früh';
+        else if (!morningsOnly && w === 1 && kind === 'Früh') kind = 'Spät';
+        else if (!morningsOnly && w === 1 && kind === 'Spät') kind = 'Früh';
         if (user_id === 'u-weber' && d === 4) continue; // Freitag frei
+        if (user_id === 'u-schneider' && d === 4) continue; // 4-Tage-Woche
         shifts.push({
           id: `s-${w}-${d}-${user_id}`,
           user_id,
@@ -59,6 +63,7 @@ export function createSeed(): DB {
           kind,
           start_time: times[kind][0],
           end_time: times[kind][1],
+          break_minutes: SHIFT_BREAKS[kind],
           area: kind === 'Berufsschule' ? 'Berufsschule' : p.area,
           created_at: ts(10, 9),
         });
@@ -66,8 +71,55 @@ export function createSeed(): DB {
     }
   }
 
+  // Arbeitsverträge: Vollzeit 40 h, Teilzeit mit weniger Stunden bzw. Tagen
+  const contract = (user_id: string, weekly_hours: number, work_days: number[], opening_balance = 0): Employment => ({
+    id: user_id,
+    user_id,
+    weekly_hours,
+    work_days,
+    vacation_days: null,
+    account_start: week,
+    opening_balance,
+    updated_at: ts(30, 9),
+  });
+  const employments: Employment[] = [
+    contract('u-berger', 40, [0, 1, 2, 3, 4]),
+    contract('u-weber', 24, [0, 1, 2, 3], 2),
+    contract('u-krueger', 40, [0, 1, 2, 3, 4], 6.5),
+    contract('u-hoffmann', 30, [0, 1, 2, 3, 4], 11.5),
+    contract('u-yilmaz', 40, [0, 1, 2, 3, 4], -3),
+    contract('u-schneider', 24, [0, 1, 2, 3], 1),
+    contract('u-becker', 30, [0, 1, 2, 3, 4]),
+    contract('u-wolf', 30, [0, 1, 2, 3, 4], -1.5),
+  ];
+
+  const avail = (user_id: string, weekday: number, start: string | null, end: string | null, note?: string): Availability => ({
+    id: `${user_id}:${weekday}`,
+    user_id,
+    weekday,
+    start_time: start,
+    end_time: end,
+    note: note ?? null,
+    updated_at: ts(30, 9),
+  });
+  const availabilities: Availability[] = [
+    ...[0, 1, 2, 3].map((d) => avail('u-schneider', d, '07:30', '13:30', 'Kita bis 14 Uhr')),
+    avail('u-schneider', 4, null, null, 'Freitag frei'),
+    ...[0, 1, 2, 3, 4].map((d) => avail('u-wolf', d, '07:30', '13:30', 'Schulkind, nachmittags Betreuung')),
+    avail('u-weber', 4, null, null),
+  ];
+
   return {
     profiles,
+    employments,
+    availabilities,
+    time_adjustments: [
+      { id: 'ta1', user_id: 'u-hoffmann', date: addDays(t, -1), hours: 1.5, note: 'Mehrarbeit: Schmerzpatient nach Feierabend', created_by: 'u-krueger', created_at: ts(1, 19) },
+    ],
+    shift_swaps: [
+      { id: 'sw1', shift_id: 's-1-1-u-becker', requester_id: 'u-becker', target_id: null, taker_id: null, counter_shift_id: null, note: 'Arzttermin am Nachmittag', status: 'offen', created_at: ts(0, 8) },
+      { id: 'sw2', shift_id: 's-1-3-u-weber', requester_id: 'u-weber', target_id: 'u-hoffmann', taker_id: 'u-hoffmann', counter_shift_id: 's-1-3-u-hoffmann', note: 'Elternabend', status: 'angenommen', created_at: ts(1, 10) },
+    ],
     channels: [
       { id: 'c-team', name: 'Praxisteam', description: 'Allgemeiner Austausch für alle', kind: 'group', member_ids: all, created_by: 'u-berger', created_at: ts(300, 8) },
       { id: 'c-rezeption', name: 'Rezeption & Termine', description: 'Terminänderungen, Patientenanfragen, Rückrufe', kind: 'group', member_ids: ['u-berger', 'u-weber', 'u-schneider', 'u-wolf', 'u-krueger'], created_by: 'u-krueger', created_at: ts(200, 8) },
