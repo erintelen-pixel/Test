@@ -15,6 +15,10 @@ export default function More() {
 
   const entries: { icon: IconName; title: string; subtitle: string; href: Href; badge?: number }[] = [
     { icon: 'calendar', title: 'Dienstplan', subtitle: 'Wer arbeitet wann und wo?', href: '/plan' },
+    { icon: 'swap-horizontal', title: 'Schichttausch', subtitle: me.is_admin ? 'Tausche bestätigen' : 'Dienste tauschen oder abgeben', href: '/swaps', badge: badges.swaps },
+    { icon: 'time', title: 'Arbeitszeitkonto', subtitle: me.is_admin ? 'Verträge, Plus-/Minusstunden, Feiertage' : 'Soll, Ist, Plus-/Minusstunden', href: '/hours' },
+    { icon: 'hand-left', title: 'Meine Verfügbarkeit', subtitle: 'Wann kannst du arbeiten?', href: '/availability' },
+    { icon: 'stats-chart', title: 'Fairness im Dienstplan', subtitle: 'Wer hatte wie viele Spät- und Notdienste?', href: '/fairness' },
     { icon: 'airplane', title: 'Urlaub & Abwesenheit', subtitle: me.is_admin ? 'Anträge prüfen, Teamkalender' : 'Urlaub beantragen, krank melden', href: '/absences', badge: badges.approvals },
     { icon: 'folder-open', title: 'Dokumente & QM', subtitle: 'Hygienepläne, Arbeitsanweisungen, Notfallplan', href: '/documents', badge: badges.docs },
     { icon: 'people', title: 'Team', subtitle: 'Kontakte & Funktionen', href: '/team' },

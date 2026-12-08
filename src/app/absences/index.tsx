@@ -5,11 +5,12 @@ import { View } from 'react-native';
 import { confirm } from '@/components/fields';
 import { Avatar, Button, Card, EmptyState, Fab, Ionicons, Pill, RowBetween, Screen, Segmented, T } from '@/components/ui';
 import { useColors } from '@/hooks/use-colors';
-import { formatDate, today, workdays } from '@/lib/dates';
-import { ABSENCE_ICONS, STATUS_COLORS, VACATION_DAYS_PER_YEAR } from '@/lib/labels';
+import { formatDate, today } from '@/lib/dates';
+import { ABSENCE_ICONS, STATUS_COLORS } from '@/lib/labels';
 import { useProfiles } from '@/lib/selectors';
 import { useMe, useStore } from '@/lib/store';
 import type { Absence } from '@/lib/types';
+import { employmentOf, usedVacation, vacationDaysIn, vacationEntitlement } from '@/lib/worktime';
 
 type Tab = 'mine' | 'team' | 'requests';
 
@@ -22,9 +23,12 @@ export default function Absences() {
   const t = today();
   const year = t.slice(0, 4);
 
-  const usedVacation = db.absences
-    .filter((a) => a.user_id === me.id && a.type === 'Urlaub' && a.status !== 'abgelehnt' && a.start_date.startsWith(year))
-    .reduce((n, a) => n + workdays(a.start_date, a.end_date), 0);
+  // Urlaubsanspruch anteilig nach Arbeitstagen (Teilzeit), gezählt werden nur vertragliche Arbeitstage
+  const myEntitlement = vacationEntitlement(employmentOf(db, me.id));
+  const myUsed = usedVacation(db, me.id, year);
+  const daysOf = (a: Absence) => vacationDaysIn(employmentOf(db, a.user_id), a.start_date, a.end_date);
+  const restAfter = (a: Absence) =>
+    vacationEntitlement(employmentOf(db, a.user_id)) - usedVacation(db, a.user_id, a.start_date.slice(0, 4));
 
   const lists: Record<Tab, Absence[]> = {
     mine: db.absences.filter((a) => a.user_id === me.id).sort((a, b) => b.start_date.localeCompare(a.start_date)),
@@ -47,9 +51,9 @@ export default function Absences() {
           </View>
           <View style={{ flex: 1 }}>
             <T variant="heading">
-              Resturlaub {year}: {VACATION_DAYS_PER_YEAR - usedVacation} von {VACATION_DAYS_PER_YEAR} Tagen
+              Resturlaub {year}: {myEntitlement - myUsed} von {myEntitlement} Tagen
             </T>
-            <T variant="small">{usedVacation} Tage genehmigt oder beantragt</T>
+            <T variant="small">{myUsed} Tage genehmigt oder beantragt</T>
           </View>
         </Card>
         <Segmented
@@ -88,8 +92,11 @@ export default function Absences() {
               </RowBetween>
               <T variant="muted">
                 {formatDate(a.start_date)}
-                {a.end_date !== a.start_date ? ` – ${formatDate(a.end_date)}` : ''} · {workdays(a.start_date, a.end_date)} Arbeitstag(e)
+                {a.end_date !== a.start_date ? ` – ${formatDate(a.end_date)}` : ''} · {daysOf(a)} Arbeitstag(e)
               </T>
+              {tab === 'requests' && a.type === 'Urlaub' && (
+                <T variant="small">Resturlaub {a.start_date.slice(0, 4)} nach diesem Antrag: {restAfter(a)} Tage</T>
+              )}
               {a.note && <T variant="small">„{a.note}“</T>}
               {ov.length > 0 && (
                 <Pill

@@ -5,6 +5,7 @@ import { Avatar, Card, IconButton, Pill, Screen, T } from '@/components/ui';
 import { useColors } from '@/hooks/use-colors';
 import { now, today, uid } from '@/lib/dates';
 import { useMe, useStore } from '@/lib/store';
+import { availabilitySummary, contractLabel, employmentOf } from '@/lib/worktime';
 
 export default function Team() {
   const { db, upsert } = useStore();
@@ -29,7 +30,10 @@ export default function Team() {
         const absent = db.absences.find((a) => a.user_id === p.id && a.status === 'genehmigt' && a.start_date <= t && a.end_date >= t);
         const shift = db.shifts.find((s) => s.user_id === p.id && s.date === t);
         return (
-          <Card key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Card
+            key={p.id}
+            onPress={me.is_admin ? () => router.push(`/hours/${p.id}`) : undefined}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <Avatar name={p.name} color={p.color} size={46} />
             <View style={{ flex: 1, gap: 3 }}>
               <T variant="heading" style={{ fontSize: 15 }}>
@@ -41,6 +45,8 @@ export default function Team() {
               </T>
               <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
                 {p.is_admin && <Pill label="Admin" color={c.info} />}
+                {me.is_admin && employmentOf(db, p.id) && <Pill label={contractLabel(employmentOf(db, p.id))} color={c.textSecondary} />}
+                {availabilitySummary(db, p.id) && <Pill label={availabilitySummary(db, p.id)!} color={c.warning} icon="time-outline" />}
                 {absent ? (
                   <Pill label={absent.type} color={c.danger} />
                 ) : shift ? (

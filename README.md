@@ -12,7 +12,11 @@ Interne Kommunikations- und Organisations-App für das Praxisteam, angelehnt an 
 | **Pinnwand** | Ankündigungen mit Kategorien, Anpinnen, **Lesebestätigung** („Gelesen & verstanden“) mit Übersicht, wer gelesen hat und wer noch nicht |
 | **Aufgaben** | Für Personen oder das ganze Team, Fälligkeit, Priorität, Kategorien (Hygiene, Material, Notfall …), abhaken mit „erledigt von“ |
 | **Dienstplan** | Wochenansicht mit Kalenderwoche, Früh/Spät/Ganztags/Notdienst/Berufsschule, Bereiche (Zimmer, Prophylaxe, Steri …), Stundensumme, Vorwoche kopieren |
-| **Urlaub & Abwesenheit** | Urlaub beantragen, Resturlaub, Genehmigen/Ablehnen durch die Praxisleitung mit Hinweis auf Überschneidungen. **Krankmeldung** wird sofort eingetragen und das Team im Chat informiert |
+| **Arbeitszeitkonto** | Vertrag pro Person (Wochenstunden, Arbeitstage), Soll/Ist aus dem Dienstplan nach Abzug der Pausen, Plus-/Minusstunden, Korrekturen (Mehrarbeit, Auszahlung), Feiertag/Schließtag mit einem Klick für alle buchen |
+| **Verfügbarkeit** | Jede:r hinterlegt, wann sie arbeiten kann (z. B. „Mo–Do nur 7:30–13:30, Kita“). Beim Planen warnt die App bei Konflikten mit Verfügbarkeit, Urlaub, Vertrag, Überschneidungen, mehr als 10 h am Tag und weniger als 11 h Ruhezeit |
+| **Schichttausch** | Eigene Schicht anbieten (an alle oder an eine Person), Kolleg:in übernimmt oder tauscht gegen eigene Schicht, Praxisleitung bestätigt mit Konfliktprüfung, Team wird im Chat informiert |
+| **Fairness** | Für alle sichtbar: Wer hatte wie viele Spätdienste, Samstage und Notdienste? Wer laut Verfügbarkeit nicht kann (z. B. nur vormittags), wird gesondert ausgewiesen |
+| **Urlaub & Abwesenheit** | Urlaub beantragen, Resturlaub (bei Teilzeit anteilig nach Arbeitstagen), Genehmigen/Ablehnen durch die Praxisleitung mit Hinweis auf Überschneidungen. **Krankmeldung** wird sofort eingetragen und das Team im Chat informiert |
 | **Dokumente & QM** | Hygienepläne, Arbeitsanweisungen, Notfallplan, Gerätebuch; Suche; **Kenntnisnahme mit Versionierung** als Nachweis für QM und Praxisbegehung |
 | **Team** | Kontaktliste mit Funktion, heutigem Dienst bzw. Abwesenheit, Direktnachricht/Anruf |
 | **Rollen** | Admins (Praxisinhaber:in, Praxismanagement) planen Dienste, genehmigen Urlaub, veröffentlichen Beiträge und Dokumente |
@@ -41,6 +45,10 @@ Auf dem eigenen Handy: App **Expo Go** installieren, `npx expo start` ausführen
 4. App neu starten. Jetzt erscheint die Anmeldung mit E-Mail und Passwort.
 5. Die **erste registrierte Person wird automatisch Admin**. Alle neuen Konten kommen automatisch in den Kanal „Praxisteam“.
 
+**Du nutzt die App schon mit Supabase?** Dann führe für das Arbeitszeitmodell einmalig
+[`supabase/migrations/2026-12-arbeitszeitmodell.sql`](supabase/migrations/2026-12-arbeitszeitmodell.sql) im SQL Editor aus.
+Danach unter *Mehr → Arbeitszeitkonto* für jede Person den Vertrag (Wochenstunden, Arbeitstage) anlegen.
+
 Weitere Admins setzt du im Supabase-Dashboard (Table Editor → `profiles` → `is_admin`).
 
 Die Datenbank prüft die Rechte selbst (Row Level Security), nicht nur die App:
@@ -49,6 +57,8 @@ Die Datenbank prüft die Rechte selbst (Row Level Security), nicht nur die App:
 * Urlaub kann man nicht selbst genehmigen.
 * Admin-Rechte kann nur ein Admin vergeben.
 * Dienstplan, Pinnwand und Dokumente können nur Admins bearbeiten.
+* Arbeitsverträge und Stundenkonten sieht jede:r nur für sich selbst, Admins für alle.
+* Ein Schichttausch wird erst wirksam, wenn ein Admin ihn bestätigt.
 
 Änderungen kommen per Realtime sofort auf allen Geräten an.
 

@@ -56,7 +56,15 @@ export function useBadges() {
     const acks = new Set(db.document_acks.filter((a) => a.user_id === me.id).map((a) => `${a.document_id}:${a.version}`));
     const docs = db.documents.filter((d) => d.requires_ack && !acks.has(`${d.id}:${d.version}`)).length;
     const approvals = me.is_admin ? db.absences.filter((a) => a.status === 'beantragt').length : 0;
-    return { chat, news, tasks, docs, approvals, more: docs + approvals };
+    // Schichttausch: Admins bestätigen angenommene Tausche, alle anderen sehen an sie gerichtete Angebote
+    const t = today();
+    const futureShift = new Set(db.shifts.filter((s) => s.date >= t).map((s) => s.id));
+    const swaps = db.shift_swaps.filter(
+      (w) =>
+        futureShift.has(w.shift_id) &&
+        ((me.is_admin && w.status === 'angenommen') || (w.status === 'offen' && w.target_id === me.id)),
+    ).length;
+    return { chat, news, tasks, docs, approvals, swaps, more: docs + approvals + swaps };
   }, [channels, db, me]);
 }
 

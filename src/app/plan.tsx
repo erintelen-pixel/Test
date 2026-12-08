@@ -8,6 +8,7 @@ import { addDays, formatShortDate, isoWeek, now, startOfWeek, today, uid, weekda
 import { confirm } from '@/components/fields';
 import { ABSENCE_ICONS, SHIFT_COLORS } from '@/lib/labels';
 import { useProfiles } from '@/lib/selectors';
+import { checkShift, employmentOf, formatHours, shiftHours } from '@/lib/worktime';
 import { useMe, useStore } from '@/lib/store';
 
 export default function Plan() {
@@ -22,13 +23,17 @@ export default function Plan() {
 
   const kw = isoWeek(week);
 
+  // Netto-Stunden (nach Pausen) im Vergleich zum Vertrag
   const myHours = db.shifts
     .filter((s) => s.user_id === me.id && s.date >= week && s.date <= addDays(week, 6))
-    .reduce((sum, s) => {
-      const [h1, m1] = s.start_time.split(':').map(Number);
-      const [h2, m2] = s.end_time.split(':').map(Number);
-      return sum + (h2 * 60 + m2 - h1 * 60 - m1) / 60;
-    }, 0);
+    .reduce((sum, s) => sum + shiftHours(s), 0);
+  const myContract = employmentOf(db, me.id);
+  const openSwaps = new Set(db.shift_swaps.filter((w) => w.status === 'offen' || w.status === 'angenommen').map((w) => w.shift_id));
+  const weekWarnings = me.is_admin
+    ? db.shifts
+        .filter((s) => s.date >= week && s.date <= addDays(week, 6))
+        .filter((s) => checkShift(db, { ...s, ignore: [s.id] }).length > 0).length
+    : 0;
 
   return (
     <Screen>
@@ -44,9 +49,20 @@ export default function Plan() {
           <IconButton icon="chevron-forward" label="Nächste Woche" onPress={() => setWeek(addDays(week, 7))} />
         </RowBetween>
         <T variant="small" style={{ textAlign: 'center' }}>
-          Deine geplanten Stunden diese Woche: {myHours.toLocaleString('de-DE', { maximumFractionDigits: 1 })} h
+          Deine geplanten Stunden diese Woche: {formatHours(myHours)}
+          {myContract ? ` von ${formatHours(myContract.weekly_hours)}` : ''}
         </T>
+        {weekWarnings > 0 && (
+          <T variant="small" color={c.warning} style={{ textAlign: 'center', fontWeight: '700' }}>
+            {weekWarnings} {weekWarnings === 1 ? 'Dienst passt' : 'Dienste passen'} nicht zu Verfügbarkeit, Vertrag oder Urlaub
+          </T>
+        )}
       </Card>
+      <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+        <Button small variant="secondary" icon="swap-horizontal" title="Schichttausch" onPress={() => router.push('/swaps')} />
+        <Button small variant="secondary" icon="stats-chart" title="Fairness" onPress={() => router.push('/fairness')} />
+        <Button small variant="secondary" icon="time-outline" title="Stundenkonto" onPress={() => router.push('/hours')} />
+      </View>
       <Segmented
         value={scope}
         onChange={setScope}
@@ -79,17 +95,34 @@ export default function Plan() {
               const p = profiles.get(s.user_id);
               if (!p) return null;
               const absent = absences.find((a) => a.user_id === s.user_id && a.status === 'genehmigt');
+              const warnings = me.is_admin ? checkShift(db, { ...s, ignore: [s.id] }) : [];
+              const mine = s.user_id === me.id;
+              // Admins bearbeiten, alle anderen können eigene künftige Dienste zum Tausch anbieten
+              const canSwap = !me.is_admin && mine && s.date >= t && !openSwaps.has(s.id);
               return (
                 <Pressable
                   key={s.id}
-                  disabled={!me.is_admin}
-                  onPress={() => router.push({ pathname: '/shifts/edit', params: { id: s.id } })}
+                  disabled={!me.is_admin && !canSwap}
+                  accessibilityHint={canSwap ? 'Schicht zum Tausch anbieten' : undefined}
+                  onPress={() =>
+                    me.is_admin
+                      ? router.push({ pathname: '/shifts/edit', params: { id: s.id } })
+                      : router.push({ pathname: '/swaps/new', params: { shiftId: s.id } })
+                  }
                   style={[styles.shift, { borderColor: c.border, opacity: absent ? 0.45 : 1 }]}>
                   <View style={[styles.bar, { backgroundColor: SHIFT_COLORS[s.kind] }]} />
                   <Avatar name={p.name} color={p.color} size={30} />
                   <View style={{ flex: 1 }}>
                     <T style={{ fontWeight: '600', textDecorationLine: absent ? 'line-through' : 'none' }}>{p.name}</T>
                     <T variant="small">{s.area}</T>
+                    {openSwaps.has(s.id) && <T variant="small" color={c.info} style={{ fontWeight: '700' }}>Tausch angefragt</T>}
+                    {warnings.length > 0 && (
+                      <T variant="small" color={c.warning} style={{ fontWeight: '700' }}>
+                        ⚠ {warnings[0]}
+                        {warnings.length > 1 ? ` (+${warnings.length - 1})` : ''}
+                      </T>
+                    )}
+                    {canSwap && <T variant="small" color={c.primary}>Tippen zum Tauschen</T>}
                   </View>
                   <View style={{ alignItems: 'flex-end' }}>
                     <T variant="small" style={{ fontWeight: '700' }}>

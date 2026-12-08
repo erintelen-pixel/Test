@@ -97,6 +97,8 @@ export type Shift = {
   kind: ShiftKind;
   start_time: string; // HH:MM
   end_time: string;
+  /** Pause in Minuten; leer = gesetzliche Mindestpause (§ 4 ArbZG). */
+  break_minutes?: number | null;
   area: string;
   created_at: string;
 };
@@ -112,6 +114,67 @@ export type Absence = {
   end_date: string;
   note?: string | null;
   status: AbsenceStatus;
+  decided_by?: string | null;
+  created_at: string;
+};
+
+/**
+ * Arbeitsvertrag (nur Admins pflegen). `id` = `user_id`.
+ * Wochentage: 0 = Montag … 5 = Samstag.
+ */
+export type Employment = {
+  id: string;
+  user_id: string;
+  weekly_hours: number;
+  work_days: number[];
+  /** Jahresurlaub in Tagen; leer = anteilig aus dem Vollzeitanspruch berechnet. */
+  vacation_days?: number | null;
+  /** Ab diesem Datum zählt das Arbeitszeitkonto. */
+  account_start: string;
+  /** Übertrag aus der Zeit davor (Stunden, +/-). */
+  opening_balance: number;
+  updated_at: string;
+};
+
+/**
+ * Verfügbarkeit an einem Wochentag. `id` = `${user_id}:${weekday}`.
+ * Kein Eintrag = ganztags verfügbar. `start_time`/`end_time` leer = an diesem Tag nicht verfügbar.
+ */
+export type Availability = {
+  id: string;
+  user_id: string;
+  weekday: number;
+  start_time?: string | null;
+  end_time?: string | null;
+  note?: string | null;
+  updated_at: string;
+};
+
+/** Korrektur am Arbeitszeitkonto, z. B. Feiertag, Mehrarbeit, Auszahlung. */
+export type TimeAdjustment = {
+  id: string;
+  user_id: string;
+  date: string;
+  hours: number;
+  note: string;
+  created_by: string;
+  created_at: string;
+};
+
+export type SwapStatus = 'offen' | 'angenommen' | 'genehmigt' | 'abgelehnt' | 'zurückgezogen';
+
+/** Schichttausch: anbieten → Kolleg:in übernimmt oder tauscht → Praxisleitung bestätigt. */
+export type ShiftSwap = {
+  id: string;
+  shift_id: string;
+  requester_id: string;
+  /** Nur an diese Person gerichtet; leer = an alle. */
+  target_id?: string | null;
+  taker_id?: string | null;
+  /** Schicht, die die übernehmende Person im Gegenzug abgibt (optional). */
+  counter_shift_id?: string | null;
+  note?: string | null;
+  status: SwapStatus;
   decided_by?: string | null;
   created_at: string;
 };
@@ -156,6 +219,10 @@ export type DB = {
   absences: Absence[];
   documents: PracticeDocument[];
   document_acks: DocumentAck[];
+  employments: Employment[];
+  availabilities: Availability[];
+  time_adjustments: TimeAdjustment[];
+  shift_swaps: ShiftSwap[];
 };
 
 export type Collection = keyof DB;
@@ -173,6 +240,10 @@ export const COLLECTIONS: Collection[] = [
   'absences',
   'documents',
   'document_acks',
+  'employments',
+  'availabilities',
+  'time_adjustments',
+  'shift_swaps',
 ];
 
 export const emptyDB = (): DB => ({
@@ -187,4 +258,8 @@ export const emptyDB = (): DB => ({
   absences: [],
   documents: [],
   document_acks: [],
+  employments: [],
+  availabilities: [],
+  time_adjustments: [],
+  shift_swaps: [],
 });
