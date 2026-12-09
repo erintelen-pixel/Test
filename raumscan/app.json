@@ -1,0 +1,60 @@
+{
+  "expo": {
+    "name": "RaumScan",
+    "slug": "raumscan",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/images/icon.png",
+    "scheme": "raumscan",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "de.raumscan.app",
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "RaumScan nutzt Kamera und LiDAR-Sensor, um Räume und Möbel zu vermessen.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "de.raumscan.app"
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/favicon.png",
+      "name": "RaumScan",
+      "shortName": "RaumScan",
+      "themeColor": "#0B84F3",
+      "backgroundColor": "#F3F5F7"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0B84F3",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 96
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "deploymentTarget": "17.0"
+          }
+        }
+      ],
+      [
+        "expo-file-system",
+        {
+          "enableFileSharing": true,
+          "supportsOpeningDocumentsInPlace": true
+        }
+      ],
+      "expo-sharing"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
